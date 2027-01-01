@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import {
   ArrowLeft,
@@ -15,21 +14,18 @@ function Orders({ onBack }) {
   const [error, setError] = useState("");
   const [updating, setUpdating] = useState(null);
 
-  const loadOrders = async () => {
+  const loadOrders = () => {
     try {
       setLoading(true);
       setError("");
 
-      const response = await fetch("/api/orders");
+      const savedOrders = JSON.parse(
+        localStorage.getItem("tradelogistics_orders") || "[]"
+      );
 
-      if (!response.ok) {
-        throw new Error("Не вдалося завантажити замовлення");
-      }
-
-      const data = await response.json();
-      setOrders(data);
+      setOrders(savedOrders);
     } catch (err) {
-      setError(err.message);
+      setError("Не вдалося завантажити замовлення");
     } finally {
       setLoading(false);
     }
@@ -39,31 +35,22 @@ function Orders({ onBack }) {
     loadOrders();
   }, []);
 
-  const updateStatus = async (id, status) => {
+  const updateStatus = (id, status) => {
     try {
       setUpdating(id);
 
-      const response = await fetch(`/api/orders/${id}/status`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ status })
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.error || "Не вдалося змінити статус");
-      }
-
-      setOrders((current) =>
-        current.map((order) =>
-          order.id === id ? { ...order, status } : order
-        )
+      const updatedOrders = orders.map((order) =>
+        order.id === id ? { ...order, status } : order
       );
+
+      localStorage.setItem(
+        "tradelogistics_orders",
+        JSON.stringify(updatedOrders)
+      );
+
+      setOrders(updatedOrders);
     } catch (err) {
-      alert(err.message);
+      alert("Не вдалося змінити статус");
     } finally {
       setUpdating(null);
     }

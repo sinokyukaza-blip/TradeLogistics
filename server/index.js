@@ -1,8 +1,13 @@
 import express from "express";
 import { DatabaseSync } from "node:sqlite";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const app = express();
-const PORT = 3001;
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const distPath = path.resolve(__dirname, "../dist");
+const PORT = Number(process.env.PORT) || 3001;
 
 app.use(express.json({ limit: "100kb" }));
 
@@ -287,6 +292,16 @@ app.post("/api/orders", (req, res) => {
   });
 });
 
-app.listen(PORT, () => {
-  console.log(`TradeLogistics server: http://localhost:${PORT}`);
+app.use(express.static(distPath));
+
+app.use((req, res, next) => {
+  if (req.method !== "GET" || req.path.startsWith("/api/")) {
+    return next();
+  }
+
+  res.sendFile(path.join(distPath, "index.html"));
+});
+
+app.listen(PORT, "0.0.0.0", () => {
+  console.log(`TradeLogistics server running on port ${PORT}`);
 });

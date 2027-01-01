@@ -28,24 +28,41 @@ function Admin({ onBack }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  const loadProducts = async () => {
+
+  const loadProducts = () => {
     try {
       setLoading(true);
       setError("");
 
-      const response = await fetch("/api/products");
+      const savedProducts = localStorage.getItem("tradelogistics_products");
 
-      if (!response.ok) {
-        throw new Error("Не вдалося завантажити товари");
+      const defaultProducts = [
+        { id: 1, name: "Набір професійних інструментів", category: "Інструменти", price: 1999, oldPrice: 2499, stock: true, icon: "tools", description: "Універсальний набір для роботи" },
+        { id: 2, name: "Автомобільний компресор", category: "Автотовари", price: 1199, oldPrice: null, stock: true, icon: "car", description: "Компактний компресор для авто" },
+        { id: 3, name: "Стрейч-плівка", category: "Пакування", price: 185, oldPrice: null, stock: true, icon: "package", description: "Для пакування та транспортування" },
+        { id: 4, name: "Картонна коробка", category: "Пакування", price: 45, oldPrice: null, stock: true, icon: "box", description: "Міцна коробка для вантажів" },
+        { id: 5, name: "Робочі рукавички", category: "Інструменти", price: 120, oldPrice: null, stock: true, icon: "hand", description: "Захист рук під час роботи" },
+        { id: 6, name: "Органайзер для автомобіля", category: "Автотовари", price: 390, oldPrice: 450, stock: false, icon: "car", description: "Зручне зберігання речей" },
+        { id: 7, name: "Пластиковий контейнер", category: "Зберігання", price: 275, oldPrice: null, stock: true, icon: "box", description: "Контейнер для зберігання товарів" },
+        { id: 8, name: "Електродриль", category: "Інструменти", price: 1890, oldPrice: 2190, stock: true, icon: "tools", description: "Електричний інструмент для роботи" }
+      ];
+
+      const products = savedProducts
+        ? JSON.parse(savedProducts)
+        : defaultProducts;
+
+      if (!savedProducts) {
+        localStorage.setItem("tradelogistics_products", JSON.stringify(defaultProducts));
       }
 
-      setProducts(await response.json());
-    } catch (err) {
-      setError(err.message);
+      setProducts(products);
+    } catch {
+      setError("Не вдалося завантажити товари");
     } finally {
       setLoading(false);
     }
   };
+
 
   useEffect(() => {
     loadProducts();
@@ -82,7 +99,8 @@ function Admin({ onBack }) {
     });
   };
 
-  const handleSubmit = async (event) => {
+
+  const handleSubmit = (event) => {
     event.preventDefault();
 
     const payload = {
@@ -95,54 +113,54 @@ function Admin({ onBack }) {
       setSaving(true);
       setError("");
 
-      const response = await fetch(
-        editingId ? `/api/products/${editingId}` : "/api/products",
-        {
-          method: editingId ? "PUT" : "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify(payload)
-        }
+      const updatedProducts = editingId
+        ? products.map((product) =>
+            product.id === editingId
+              ? { ...payload, id: editingId }
+              : product
+          )
+        : [...products, {
+            ...payload,
+            id: Math.max(0, ...products.map((product) => product.id)) + 1
+          }];
+
+      localStorage.setItem(
+        "tradelogistics_products",
+        JSON.stringify(updatedProducts)
       );
 
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.error || "Не вдалося зберегти товар");
-      }
-
+      setProducts(updatedProducts);
       resetForm();
-      await loadProducts();
+
       alert(editingId ? "Товар оновлено!" : "Товар додано!");
-    } catch (err) {
-      setError(err.message);
+    } catch {
+      setError("Не вдалося зберегти товар");
     } finally {
       setSaving(false);
     }
   };
 
-  const handleDelete = async (id) => {
+  const handleDelete = (id) => {
     if (!window.confirm("Ви дійсно хочете видалити цей товар?")) {
       return;
     }
 
     try {
-      const response = await fetch(`/api/products/${id}`, {
-        method: "DELETE"
-      });
+      const updatedProducts = products.filter(
+        (product) => product.id !== id
+      );
 
-      const result = await response.json();
+      localStorage.setItem(
+        "tradelogistics_products",
+        JSON.stringify(updatedProducts)
+      );
 
-      if (!response.ok) {
-        throw new Error(result.error || "Не вдалося видалити товар");
-      }
-
-      await loadProducts();
-    } catch (err) {
-      setError(err.message);
+      setProducts(updatedProducts);
+    } catch {
+      setError("Не вдалося видалити товар");
     }
   };
+
 
   return (
     <section className="admin-section">

@@ -22,30 +22,33 @@ function Checkout({ cart, onBack, onOrderSubmit }) {
     });
   };
 
-  const handleSubmit = async (event) => {
+  const handleSubmit = (event) => {
     event.preventDefault();
 
     try {
-      const response = await fetch("/api/orders", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          ...form,
-          items: cart
-        })
-      });
+      const savedOrders = JSON.parse(
+        localStorage.getItem("tradelogistics_orders") || "[]"
+      );
 
-      const result = await response.json();
+      const newOrder = {
+        id: Math.max(0, ...savedOrders.map((order) => Number(order.id) || 0)) + 1,
+        ...form,
+        items: cart,
+        total,
+        status: "Нове",
+        created_at: new Date().toISOString()
+      };
 
-      if (!response.ok) {
-        throw new Error(result.error || "Не вдалося оформити замовлення");
-      }
+      const updatedOrders = [...savedOrders, newOrder];
 
-      onOrderSubmit(form, result);
+      localStorage.setItem(
+        "tradelogistics_orders",
+        JSON.stringify(updatedOrders)
+      );
+
+      onOrderSubmit(form, newOrder);
     } catch (error) {
-      alert(error.message);
+      alert("Не вдалося оформити замовлення.");
     }
   };
 
